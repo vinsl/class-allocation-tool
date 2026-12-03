@@ -1,8 +1,10 @@
 # Allocation Algorithm
 
+> Production engine. The source is private; a simplified, runnable re-implementation lives in [`engine-demo/`](../engine-demo/).
+
 ## 1. Purpose and Design Principles
 
-The Class Allocation Tool uses a stochastic, weighted, multi-criteria local-search algorithm to generate candidate class allocations.
+Classeur uses a stochastic, weighted, multi-criteria local-search algorithm to generate candidate class allocations.
 
 The algorithm is designed to balance several objectives simultaneously:
 
@@ -39,32 +41,32 @@ The algorithm is a decision-support method. It ranks candidate allocations accor
 
 Let:
 
-- \(S\) be the set of students;
-- \(K\) be the set of classes;
-- \(x_{s,k} \in \{0,1\}\) indicate whether student \(s\) is assigned to class \(k\);
-- \(C(x)\) be the global cost of allocation \(x\).
+- $S$ be the set of students;
+- $K$ be the set of classes;
+- $x_{s,k} \in \{0,1\}$ indicate whether student $s$ is assigned to class $k$;
+- $C(x)$ be the global cost of allocation $x$.
 
 A valid allocation should satisfy:
 
-\[
+$$
 \sum_{k \in K} x_{s,k} = 1 \qquad \forall s \in S
-\]
+$$
 
 Each student is assigned exactly once.
 
-For target class capacities \(cap_k\):
+For target class capacities $cap_k$:
 
-\[
+$$
 \sum_{s \in S} x_{s,k} = cap_k \qquad \forall k \in K
-\]
+$$
 
-The implementation computes capacities so that all classes contain either \(q\) or \(q+1\) students.
+The implementation computes capacities so that all classes contain either $q$ or $q+1$ students.
 
-For explicit forbidden-class constraints, if student \(s\) cannot be assigned to class \(k\):
+For explicit forbidden-class constraints, if student $s$ cannot be assigned to class $k$:
 
-\[
+$$
 x_{s,k} = 0
-\]
+$$
 
 The practical implementation enforces this restriction during initial construction, move operations and swap operations, and verifies it before export.
 
@@ -72,15 +74,15 @@ Class Type compatibility is also checked during initial placement and contribute
 
 The optimisation objective is a weighted sum:
 
-\[
+$$
 C(x) = \sum_{j=1}^{m} w_j P_j(x)
-\]
+$$
 
 where:
 
-- \(P_j(x)\) is the penalty associated with criterion \(j\);
-- \(w_j\) is the configurable weight of criterion \(j\);
-- lower values of \(C(x)\) are preferred.
+- $P_j(x)$ is the penalty associated with criterion $j$;
+- $w_j$ is the configurable weight of criterion $j$;
+- lower values of $C(x)$ are preferred.
 
 ## 4. Input Normalisation and Constraint Resolution
 
@@ -150,11 +152,11 @@ The algorithm first calculates cohort-level targets used by the cost function.
 
 ### 6.1. Academic and Behaviour means
 
-For each score attribute \(a\), the target is:
+For each score attribute $a$, the target is:
 
-\[
+$$
 \mu_a = \frac{1}{|S|} \sum_{s \in S} a(s)
-\]
+$$
 
 Missing values are replaced by the neutral default value 3.
 
@@ -185,16 +187,16 @@ The algorithm derives target counts for:
 
 ## 7. Capacity Calculation
 
-For \(N\) students and \(K\) classes, the algorithm calculates:
+For $N$ students and $K$ classes, the algorithm calculates:
 
-\[
-q, r = divmod(N,K)
-\]
+$$
+q, r = \operatorname{divmod}(N, K)
+$$
 
 Class capacities are assigned as follows:
 
-- the first \(r\) classes receive \(q+1\) students;
-- all remaining classes receive \(q\) students.
+- the first $r$ classes receive $q+1$ students;
+- all remaining classes receive $q$ students.
 
 This creates balanced target capacities without requiring an additional capacity parameter.
 
@@ -280,11 +282,11 @@ Global cost
 
 ### 10.1. Mean-based criteria
 
-For a class-level mean \(m_k\), cohort target \(m^*\), and weight \(w\):
+For a class-level mean $m_k$, cohort target $m^*$, and weight $w$:
 
-\[
+$$
 P_k = w(m_k - m^*)^2
-\]
+$$
 
 This pattern is used for:
 
@@ -295,11 +297,11 @@ This pattern is used for:
 
 ### 10.2. Proportion-based criteria
 
-For a class proportion \(p_k\), cohort target \(p^*\), and weight \(w\):
+For a class proportion $p_k$, cohort target $p^*$, and weight $w$:
 
-\[
+$$
 P_k = w(p_k-p^*)^2
-\]
+$$
 
 This pattern is used for:
 
@@ -309,11 +311,11 @@ This pattern is used for:
 
 ### 10.3. Count-based dispersion
 
-For a class count \(n_k\), target count \(n^*\), and weight \(w\):
+For a class count $n_k$, target count $n^*$, and weight $w$:
 
-\[
+$$
 P_k = w(n_k-n^*)^2
-\]
+$$
 
 This pattern is used for:
 
@@ -356,12 +358,11 @@ Students flagged through English Plans receive a preference for `EAL` or `T` cla
 
 ### 11.5. EAL distribution
 
-Let \(E
-i\) be the number of EAL students in EAL class \(i\), and \(E^*\) the average target. The component is:
+Let $E_i$ be the number of EAL students in EAL class $i$, and $E^*$ the average target. The component is:
 
-\[
+$$
 P_{EAL} = w_{EAL}\sum_i(E_i-E^*)^2
-\]
+$$
 
 ### 11.6. `WITHOUT` constraints
 
@@ -465,11 +466,11 @@ Because the student order contains randomisation and the local placement score i
 
 The selection policy is:
 
-\[
+$$
 x^* = \arg\min_{x \in X_{valid}} C(x)
-\]
+$$
 
-where \(X_{valid}\) is the set of valid candidate allocations generated during the run.
+where $X_{valid}$ is the set of valid candidate allocations generated during the run.
 
 Only the best valid candidate is exported.
 

@@ -1,8 +1,10 @@
 # Parameters and Weights
 
+> Production engine. The source is private; a simplified, runnable re-implementation lives in [`engine-demo/`](../engine-demo/).
+
 ## 1. Purpose
 
-This document describes the parameters used by the Class Allocation Tool and the weighted criteria used to evaluate candidate allocations.
+This document describes the parameters used by Classeur and the weighted criteria used to evaluate candidate allocations.
 
 The system is a multi-criteria decision-support tool. It does not define a single universally correct allocation. Instead, it produces a candidate arrangement according to priorities expressed through configurable weights.
 
@@ -39,18 +41,18 @@ The user specifies the number of classes to create. The web interface accepts va
 
 The allocation engine computes target class sizes using integer division:
 
-\[
+$$
 N = qK + r, \qquad 0 \leq r < K
-\]
+$$
 
 where:
 
-- \(N\) is the number of students;
-- \(K\) is the number of classes;
-- \(q\) is the base class size;
-- \(r\) is the number of classes receiving one additional student.
+- $N$ is the number of students;
+- $K$ is the number of classes;
+- $q$ is the base class size;
+- $r$ is the number of classes receiving one additional student.
 
-The first \(r\) classes receive \(q+1\) students and the remaining classes receive \(q\) students. This ensures that all classes differ in size by at most one student.
+The first $r$ classes receive $q+1$ students and the remaining classes receive $q$ students. This ensures that all classes differ in size by at most one student.
 
 ### 3.3. Class Types
 
@@ -217,15 +219,15 @@ Before allocation scoring, the engine calculates cohort-level targets.
 
 For numerical Academic Scores and Behaviour:
 
-\[
+$$
 \bar{x}_{cohort} = \frac{1}{N}\sum_{i=1}^{N} x_i
-\]
+$$
 
 For proportions:
 
-\[
+$$
 p_{cohort} = \frac{\text{number of students with the attribute}}{N}
-\]
+$$
 
 Examples include:
 
@@ -255,9 +257,9 @@ The allocation remains a trade-off between criteria. Some preferences may be mut
 
 The global score is the sum of criterion-specific components:
 
-\[
+$$
 C = C_{academic} + C_{behaviour} + C_{support} + C_{relationships} + C_{class\ type} + C_{continuity}
-\]
+$$
 
 The implementation calculates the following detailed components:
 
@@ -286,31 +288,31 @@ The implementation calculates the following detailed components:
 
 ### 9.1. Mean-based balance
 
-For a class-level mean \(m_k\), cohort target \(m^*\), and weight \(w\):
+For a class-level mean $m_k$, cohort target $m^*$, and weight $w$:
 
-\[
+$$
 C_k = w(m_k - m^*)^2
-\]
+$$
 
 This pattern is used for Behaviour and Academic Scores.
 
 ### 9.2. Proportion-based balance
 
-For a class-level proportion \(p_k\), cohort target \(p^*\), and weight \(w\):
+For a class-level proportion $p_k$, cohort target $p^*$, and weight $w$:
 
-\[
+$$
 C_k = w(p_k - p^*)^2
-\]
+$$
 
 This pattern is used for gender mix and Individual Plans.
 
 ### 9.3. Count-based dispersion
 
-For a class count \(n_k\), target count \(n^*\), and weight \(w\):
+For a class count $n_k$, target count $n^*$, and weight $w$:
 
-\[
+$$
 C_k = w(n_k - n^*)^2
-\]
+$$
 
 This pattern is used for EAL students, new students and Behaviour levels 4 and 5.
 

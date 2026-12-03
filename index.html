@@ -1,2464 +1,281 @@
 <!DOCTYPE html>
-<html lang="en" data-lang="en">
+<html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Class Allocation Tool — Vincent Lucas</title>
-<meta name="description"
-      content="A multi-criteria class allocation engine built for real-world school operations.">
-
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230B1020%22/><circle cx=%2230%22 cy=%2235%22 r=%2210%22 fill=%22%235DE0A1%22/><circle cx=%2270%22 cy=%2235%22 r=%2210%22 fill=%22%23F0B94B%22/><circle cx=%2250%22 cy=%2268%22 r=%2210%22 fill=%22%236D8CFF%22/></svg>">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classeur · Répartition des élèves en classes</title>
+<meta name="description" content="Classeur répartit les élèves d'une cohorte en classes équilibrées à partir du fichier Excel de l'établissement. Les équipes relisent, ajustent et décident.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23141414'/><rect x='20' y='6' width='6' height='20' fill='%23C8102E'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f2f4f7;
-  --surface:#ffffff;
-  --ink:#0b1020;
-  --muted:#697181;
-  --line:rgba(11,16,32,.11);
-
-  --dark:#0b1020;
-  --dark-soft:#12192c;
-  --dark-line:rgba(255,255,255,.12);
-  --dark-muted:rgba(255,255,255,.62);
-
-  --green:#43c98a;
-  --green-dark:#249765;
-  --blue:#6d8cff;
-  --gold:#f0b94b;
-
-  --sans:"DM Sans",sans-serif;
-  --display:"Space Grotesk",sans-serif;
-  --mono:"IBM Plex Mono",monospace;
-
-  --max:1180px;
-  --radius:12px;
+  --ink:#141414;
+  --grey:#6E6E6E;
+  --rule:#D9D9D9;
+  --red:#C8102E;
+  --font:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
 }
-
 *{box-sizing:border-box}
-
-html{
-  scroll-behavior:smooth;
-  scroll-padding-top:80px;
-}
-
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--ink);
-  font-family:var(--sans);
-  font-size:16px;
-  line-height:1.55;
-  -webkit-font-smoothing:antialiased;
-}
-
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  opacity:.28;
-  background-image:
-    linear-gradient(rgba(11,16,32,.025) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(11,16,32,.025) 1px,transparent 1px);
-  background-size:48px 48px;
-  mask-image:linear-gradient(to bottom,black,transparent 75%);
-}
-
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{
-    animation-duration:.01ms!important;
-    animation-iteration-count:1!important;
-    transition-duration:.01ms!important;
-  }
-}
-
-a{color:inherit}
-button{font:inherit}
-img{max-width:100%;display:block}
-
-.wrap{
-  width:min(var(--max),calc(100% - 48px));
-  margin:auto;
-}
-
-.mono{
-  font-family:var(--mono);
-}
-
-/* =========================================================
-   NAVIGATION
-========================================================= */
-
-.topnav{
-  position:sticky;
-  top:0;
-  z-index:100;
-  height:72px;
-  display:flex;
-  align-items:center;
-  background:rgba(242,244,247,.84);
-  backdrop-filter:blur(18px);
-  border-bottom:1px solid var(--line);
-}
-
-.nav-inner{
-  width:min(var(--max),calc(100% - 48px));
-  margin:auto;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:30px;
-}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  text-decoration:none;
-  font-family:var(--display);
-  font-weight:600;
-  font-size:15px;
-  white-space:nowrap;
-}
-
-.brand-mark{
-  width:22px;
-  height:22px;
-  background:var(--ink);
-  border-radius:6px;
-  position:relative;
-}
-
-.brand-mark span{
-  position:absolute;
-  width:5px;
-  height:5px;
-  border-radius:50%;
-}
-
-.brand-mark span:nth-child(1){
-  left:4px;
-  top:4px;
-  background:var(--green);
-}
-
-.brand-mark span:nth-child(2){
-  right:4px;
-  top:4px;
-  background:var(--gold);
-}
-
-.brand-mark span:nth-child(3){
-  left:8px;
-  bottom:4px;
-  background:var(--blue);
-}
-
-.navlinks{
-  display:flex;
-  align-items:center;
-  gap:24px;
-}
-
-.navlinks a{
-  text-decoration:none;
-  color:var(--muted);
-  font-size:13px;
-  position:relative;
-  transition:color .2s;
-}
-
-.navlinks a::after{
-  content:"";
-  position:absolute;
-  left:0;
-  right:100%;
-  bottom:-7px;
-  height:1px;
-  background:var(--green);
-  transition:right .25s;
-}
-
-.navlinks a:hover,
-.navlinks a.active{
-  color:var(--ink);
-}
-
-.navlinks a:hover::after,
-.navlinks a.active::after{
-  right:0;
-}
-
-.nav-actions{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.lang{
-  display:flex;
-  border:1px solid var(--line);
-  border-radius:999px;
-  overflow:hidden;
-  font-family:var(--mono);
-  font-size:11px;
-}
-
-.lang button{
-  border:0;
-  background:transparent;
-  padding:6px 9px;
-  color:var(--muted);
-  cursor:pointer;
-}
-
-.lang button.active{
-  background:var(--ink);
-  color:#fff;
-}
-
-.github{
-  width:30px;
-  height:30px;
-  display:grid;
-  place-items:center;
-  border:1px solid var(--line);
-  border-radius:50%;
-  transition:.2s;
-}
-
-.github:hover{
-  background:var(--ink);
-  color:#fff;
-}
-
-.burger{
-  display:none;
-  border:0;
-  background:none;
-  cursor:pointer;
-}
-
-/* =========================================================
-   HERO
-========================================================= */
-
-.hero{
-  min-height:calc(100vh - 72px);
-  display:flex;
-  align-items:center;
-  padding:80px 0 70px;
-}
-
-.hero-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1.05fr) minmax(380px,.95fr);
-  gap:70px;
-  align-items:center;
-}
-
-.kicker{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  margin:0 0 20px;
-  color:var(--muted);
-  font-family:var(--mono);
-  font-size:12px;
-  text-transform:uppercase;
-  letter-spacing:.08em;
-}
-
-.kicker::before{
-  content:"";
-  width:7px;
-  height:7px;
-  background:var(--green);
-  border-radius:50%;
-  box-shadow:0 0 0 5px rgba(67,201,138,.13);
-}
-
-.hero h1{
-  max-width:800px;
-  margin:0;
-  font-family:var(--display);
-  font-size:clamp(43px,6vw,76px);
-  line-height:.98;
-  letter-spacing:-.045em;
-  font-weight:600;
-}
-
-.hero h1 span{
-  color:var(--green-dark);
-}
-
-.hero-copy{
-  max-width:650px;
-  margin:27px 0 30px;
-  color:var(--muted);
-  font-size:17px;
-}
-
-.ctas{
-  display:flex;
-  flex-wrap:wrap;
-  gap:10px;
-}
-
-.btn{
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
-  padding:11px 17px;
-  border-radius:8px;
-  text-decoration:none;
-  font-size:13.5px;
-  font-weight:600;
-  border:1px solid transparent;
-  transition:transform .18s,background .18s,border .18s;
-}
-
-.btn:hover{
-  transform:translateY(-2px);
-}
-
-.btn-primary{
-  background:var(--ink);
-  color:white;
-}
-
-.btn-primary:hover{
-  background:#18213a;
-}
-
-.btn-secondary{
-  border-color:var(--line);
-  background:rgba(255,255,255,.5);
-}
-
-.btn-secondary:hover{
-  border-color:var(--ink);
-}
-
-/* =========================================================
-   INTERACTIVE HERO DASHBOARD
-========================================================= */
-
-.dashboard{
-  position:relative;
-  padding:18px;
-  background:var(--dark);
-  color:#fff;
-  border-radius:18px;
-  overflow:hidden;
-  box-shadow:
-    0 30px 80px rgba(11,16,32,.18),
-    0 5px 15px rgba(11,16,32,.08);
-}
-
-.dashboard::before{
-  content:"";
-  position:absolute;
-  width:300px;
-  height:300px;
-  right:-100px;
-  top:-120px;
-  border-radius:50%;
-  background:rgba(109,140,255,.14);
-  filter:blur(30px);
-}
-
-.dash-top{
-  position:relative;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:2px 2px 17px;
-  border-bottom:1px solid var(--dark-line);
-}
-
-.status{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  font-size:11px;
-  color:var(--dark-muted);
-}
-
-.status i{
-  width:6px;
-  height:6px;
-  border-radius:50%;
-  background:var(--green);
-  box-shadow:0 0 0 4px rgba(67,201,138,.12);
-}
-
-.dash-label{
-  font-family:var(--mono);
-  font-size:10px;
-  color:var(--dark-muted);
-}
-
-.dash-main{
-  position:relative;
-  padding:28px 5px 15px;
-}
-
-.dash-score{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-end;
-}
-
-.score-number{
-  font-family:var(--display);
-  font-size:48px;
-  line-height:1;
-  letter-spacing:-.05em;
-}
-
-.score-meta{
-  text-align:right;
-  font-family:var(--mono);
-  font-size:10px;
-  color:var(--dark-muted);
-}
-
-.score-meta strong{
-  color:#fff;
-  font-size:13px;
-}
-
-.progress{
-  height:5px;
-  margin:24px 0;
-  background:rgba(255,255,255,.09);
-  border-radius:99px;
-  overflow:hidden;
-}
-
-.progress span{
-  display:block;
-  height:100%;
-  width:0;
-  border-radius:99px;
-  background:linear-gradient(90deg,var(--green),var(--blue));
-  transition:width .7s ease;
-}
-
-.dots{
-  height:180px;
-  position:relative;
-  border:1px solid var(--dark-line);
-  border-radius:10px;
-  overflow:hidden;
-  background:
-    radial-gradient(circle at 50% 50%,rgba(255,255,255,.035),transparent 65%);
-}
-
-.dot{
-  position:absolute;
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  transform:translate(-50%,-50%);
-  transition:left 1.1s cubic-bezier(.2,.8,.2,1),
-             top 1.1s cubic-bezier(.2,.8,.2,1);
-}
-
-.dot.g{background:var(--green)}
-.dot.b{background:var(--blue)}
-.dot.y{background:var(--gold)}
-
-.dash-footer{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-  margin-top:10px;
-}
-
-.mini{
-  padding:11px;
-  background:rgba(255,255,255,.045);
-  border:1px solid var(--dark-line);
-  border-radius:8px;
-}
-
-.mini strong{
-  display:block;
-  font-family:var(--display);
-  font-size:20px;
-  line-height:1;
-  margin-bottom:4px;
-}
-
-.mini span{
-  color:var(--dark-muted);
-  font-size:10px;
-}
-
-/* =========================================================
-   UNIFIED CONTENT
-========================================================= */
-
-.content{
-  position:relative;
-  padding:30px 0 100px;
-}
-
-.row{
-  display:grid;
-  grid-template-columns:190px minmax(0,1fr);
-  gap:55px;
-  padding:70px 0;
-  border-top:1px solid var(--line);
-}
-
-.row:first-child{
-  border-top:0;
-}
-
-.row-label{
-  position:sticky;
-  top:105px;
-  align-self:start;
-  font-family:var(--mono);
-  font-size:10px;
-  text-transform:uppercase;
-  letter-spacing:.1em;
-  color:var(--muted);
-}
-
-.row-label strong{
-  display:block;
-  margin-bottom:7px;
-  color:var(--ink);
-  font-size:11px;
-}
-
-.row-content{
-  min-width:0;
-}
-
-.row-content h2{
-  max-width:850px;
-  margin:0 0 17px;
-  font-family:var(--display);
-  font-size:clamp(28px,3.3vw,43px);
-  line-height:1.04;
-  letter-spacing:-.035em;
-}
-
-.lead{
-  max-width:720px;
-  color:var(--muted);
-  font-size:16px;
-}
-
-/* =========================================================
-   PROBLEM / CONSTRAINTS
-========================================================= */
-
-.constraints{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:8px;
-  margin-top:35px;
-}
-
-.constraint{
-  min-height:100px;
-  padding:15px;
-  border:1px solid var(--line);
-  border-radius:9px;
-  background:rgba(255,255,255,.5);
-  transition:.25s;
-}
-
-.constraint:hover{
-  transform:translateY(-4px);
-  border-color:var(--green);
-  background:#fff;
-  box-shadow:0 12px 25px rgba(11,16,32,.06);
-}
-
-.constraint .num{
-  font-family:var(--mono);
-  color:var(--green-dark);
-  font-size:10px;
-}
-
-.constraint p{
-  margin:22px 0 0;
-  font-size:13px;
-  font-weight:600;
-}
-
-/* =========================================================
-   WORKFLOW
-========================================================= */
-
-.workflow{
-  position:relative;
-  margin-top:38px;
-  display:grid;
-  grid-template-columns:repeat(6,1fr);
-  gap:0;
-}
-
-.workflow::before{
-  content:"";
-  position:absolute;
-  left:15px;
-  right:15px;
-  top:13px;
-  height:1px;
-  background:var(--line);
-}
-
-.step{
-  position:relative;
-  padding-right:15px;
-}
-
-.step-dot{
-  position:relative;
-  width:27px;
-  height:27px;
-  display:grid;
-  place-items:center;
-  margin-bottom:15px;
-  border-radius:50%;
-  background:var(--bg);
-  border:1px solid var(--line);
-  font-family:var(--mono);
-  font-size:9px;
-  z-index:2;
-}
-
-.step:hover .step-dot{
-  background:var(--ink);
-  color:#fff;
-  border-color:var(--ink);
-}
-
-.step h3{
-  margin:0 0 5px;
-  font-family:var(--display);
-  font-size:14px;
-  line-height:1.2;
-}
-
-.step p{
-  margin:0;
-  color:var(--muted);
-  font-size:11.5px;
-}
-
-/* =========================================================
-   ARCHITECTURE
-========================================================= */
-
-.architecture{
-  margin-top:40px;
-  display:grid;
-  gap:7px;
-  max-width:800px;
-}
-
-.layer{
-  position:relative;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:16px 18px;
-  background:#fff;
-  border:1px solid var(--line);
-  border-radius:9px;
-  overflow:hidden;
-  transition:.25s;
-}
-
-.layer::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:0;
-  bottom:0;
-  width:3px;
-  background:var(--green);
-  transform:scaleY(0);
-  transition:.25s;
-}
-
-.layer:hover{
-  transform:translateX(6px);
-  box-shadow:0 10px 25px rgba(11,16,32,.06);
-}
-
-.layer:hover::before{
-  transform:scaleY(1);
-}
-
-.layer-name{
-  font-weight:600;
-  font-size:13px;
-}
-
-.layer-tech{
-  font-family:var(--mono);
-  font-size:10px;
-  color:var(--muted);
-}
-
-.layer-arrow{
-  text-align:center;
-  color:#a5acb8;
-  font-family:var(--mono);
-  font-size:11px;
-}
-
-/* =========================================================
-   ALGORITHM / CRITERIA
-========================================================= */
-
-.algorithm-layout{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:40px;
-  margin-top:38px;
-}
-
-.algorithm-flow{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:7px;
-  align-content:start;
-}
-
-.flow-node{
-  padding:9px 12px;
-  border:1px solid var(--line);
-  border-radius:999px;
-  background:#fff;
-  font-family:var(--mono);
-  font-size:10px;
-  transition:.2s;
-}
-
-.flow-node:hover{
-  background:var(--ink);
-  color:#fff;
-  border-color:var(--ink);
-  transform:translateY(-2px);
-}
-
-.flow-arrow{
-  color:#a3a9b4;
-  font-size:11px;
-}
-
-.criteria{
-  display:grid;
-  gap:6px;
-}
-
-.criterion{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 45px;
-  gap:12px;
-  align-items:center;
-  padding:9px 11px;
-  border:1px solid transparent;
-  border-radius:7px;
-  transition:.2s;
-}
-
-.criterion:hover{
-  background:#fff;
-  border-color:var(--line);
-}
-
-.criterion-name{
-  font-size:12px;
-}
-
-.criterion-bar{
-  height:4px;
-  margin-top:5px;
-  background:#e3e6eb;
-  border-radius:99px;
-  overflow:hidden;
-}
-
-.criterion-bar span{
-  display:block;
-  height:100%;
-  background:var(--green);
-}
-
-.criterion-weight{
-  font-family:var(--mono);
-  text-align:right;
-  font-size:10px;
-  color:var(--muted);
-}
-
-.algorithm-note{
-  margin-top:14px;
-  font-size:11px;
-  color:var(--muted);
-}
-
-/* =========================================================
-   TECH / SKILLS
-========================================================= */
-
-.tech-strip{
-  display:flex;
-  flex-wrap:wrap;
-  gap:7px;
-  margin-top:30px;
-}
-
-.tech{
-  padding:8px 11px;
-  border:1px solid var(--line);
-  border-radius:6px;
-  background:#fff;
-  font-family:var(--mono);
-  font-size:10px;
-}
-
-.skills{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-  margin-top:35px;
-}
-
-.skill{
-  padding:22px;
-  border:1px solid var(--line);
-  background:#fff;
-  border-radius:10px;
-  transition:.25s;
-}
-
-.skill:hover{
-  transform:translateY(-4px);
-  box-shadow:0 15px 30px rgba(11,16,32,.06);
-}
-
-.skill-index{
-  font-family:var(--mono);
-  font-size:10px;
-  color:var(--green-dark);
-}
-
-.skill h3{
-  margin:18px 0 10px;
-  font-family:var(--display);
-  font-size:17px;
-}
-
-.skill ul{
-  margin:0;
-  padding:0;
-  list-style:none;
-}
-
-.skill li{
-  padding:7px 0;
-  border-top:1px solid var(--line);
-  color:var(--muted);
-  font-size:12px;
-}
-
-/* =========================================================
-   OUTCOME / CLOUD
-========================================================= */
-
-.outcome{
-  display:grid;
-  grid-template-columns:1.3fr .7fr;
-  gap:25px;
-  margin-top:35px;
-}
-
-.outcome-card{
-  padding:25px;
-  border-radius:11px;
-  border:1px solid var(--line);
-  background:#fff;
-}
-
-.outcome-card.dark{
-  background:var(--dark);
-  color:#fff;
-  border-color:var(--dark);
-}
-
-.outcome-card h3{
-  margin:0 0 10px;
-  font-family:var(--display);
-  font-size:18px;
-}
-
-.outcome-card p{
-  margin:0;
-  color:var(--muted);
-  font-size:13px;
-}
-
-.outcome-card.dark p{
-  color:var(--dark-muted);
-}
-
-.cert{
-  display:flex;
-  gap:12px;
-  align-items:flex-start;
-}
-
-.cert-dot{
-  width:9px;
-  height:9px;
-  margin-top:6px;
-  flex:none;
-  border-radius:50%;
-  background:var(--gold);
-  box-shadow:0 0 0 5px rgba(240,185,75,.1);
-}
-
-.cert strong{
-  display:block;
-  font-size:13px;
-}
-
-.cert span{
-  display:block;
-  margin-top:5px;
-  font-family:var(--mono);
-  font-size:10px;
-  color:var(--gold);
-}
-
-/* =========================================================
-   CONTACT
-========================================================= */
-
-.contact{
-  margin-top:20px;
-  padding:65px 0;
-  background:var(--dark);
-  color:#fff;
-  border-radius:18px 18px 0 0;
-}
-
-.contact-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-  margin-top:30px;
-}
-
-.contact-card{
-  padding:24px;
-  border:1px solid var(--dark-line);
-  border-radius:10px;
-  transition:.25s;
-}
-
-.contact-card:hover{
-  background:rgba(255,255,255,.035);
-  border-color:rgba(255,255,255,.28);
-}
-
-.contact-card h3{
-  margin:0 0 9px;
-  font-family:var(--display);
-  font-size:17px;
-}
-
-.contact-card p{
-  min-height:62px;
-  margin:0 0 18px;
-  color:var(--dark-muted);
-  font-size:12.5px;
-}
-
-.contact .btn-primary{
-  background:var(--green);
-  color:#06120d;
-}
-
-.contact .btn-secondary{
-  color:#fff;
-  border-color:var(--dark-line);
-  background:transparent;
-}
-
-footer{
-  background:var(--dark);
-  border-top:1px solid var(--dark-line);
-  color:var(--dark-muted);
-  padding:22px 0 30px;
-}
-
-.footer-inner{
-  display:flex;
-  justify-content:space-between;
-  gap:20px;
-  flex-wrap:wrap;
-  font-size:11px;
-}
-
-.footer-links{
-  display:flex;
-  gap:18px;
-}
-
-.footer-links a{
-  text-decoration:none;
-}
-
-.footer-links a:hover{
-  color:#fff;
-}
-
-.fineprint{
-  margin:14px 0 0;
-  font-size:10px;
-  opacity:.5;
-}
-
-/* =========================================================
-   RESPONSIVE
-========================================================= */
-
-@media(max-width:900px){
-
-  .navlinks{
-    display:none;
-    position:absolute;
-    left:0;
-    right:0;
-    top:72px;
-    padding:10px 24px 18px;
-    background:var(--bg);
-    border-bottom:1px solid var(--line);
-    flex-direction:column;
-    align-items:flex-start;
-  }
-
-  .navlinks.open{
-    display:flex;
-  }
-
-  .navlinks a{
-    padding:9px 0;
-  }
-
-  .burger{
-    display:block;
-  }
-
-  .hero{
-    padding-top:55px;
-  }
-
-  .hero-grid{
-    grid-template-columns:1fr;
-  }
-
-  .dashboard{
-    order:-1;
-  }
-
-  .row{
-    grid-template-columns:1fr;
-    gap:15px;
-    padding:55px 0;
-  }
-
-  .row-label{
-    position:static;
-  }
-
-  .constraints{
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .workflow{
-    grid-template-columns:repeat(3,1fr);
-    gap:28px 0;
-  }
-
-  .workflow::before{
-    display:none;
-  }
-
-  .algorithm-layout{
-    grid-template-columns:1fr;
-  }
-
-  .skills{
-    grid-template-columns:1fr;
-  }
-
-  .outcome{
-    grid-template-columns:1fr;
-  }
-}
-
-@media(max-width:600px){
-
-  .wrap,
-  .nav-inner{
-    width:min(var(--max),calc(100% - 32px));
-  }
-
-  .hero h1{
-    font-size:45px;
-  }
-
-  .hero-copy{
-    font-size:15px;
-  }
-
-  .dash-footer{
-    grid-template-columns:1fr 1fr;
-  }
-
-  .mini:last-child{
-    grid-column:1 / -1;
-  }
-
-  .constraints{
-    grid-template-columns:1fr 1fr;
-  }
-
-  .workflow{
-    grid-template-columns:1fr 1fr;
-  }
-
-  .contact-grid{
-    grid-template-columns:1fr;
-  }
-
-  .contact-card p{
-    min-height:auto;
-  }
-}
-
-:focus-visible{
-  outline:2px solid var(--blue);
-  outline-offset:3px;
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+img,video{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--red)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+p{margin:0 0 .9em}
+p:last-child{margin-bottom:0}
+
+.page{width:min(1200px,calc(100% - 48px));margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:28px 0 0;font-size:15px}
+.mark{font-weight:600;font-size:17px;text-decoration:none;letter-spacing:-.01em}
+.mark:hover{color:var(--ink)}
+.lang{display:flex;gap:4px;align-items:baseline}
+.lang button{background:none;border:0;padding:0 2px;font:inherit;color:var(--grey);cursor:pointer}
+.lang button[aria-pressed="true"]{color:var(--ink);font-weight:600}
+
+/* cover */
+.cover{padding:16vh 0 72px}
+.cover h1{grid-column:1/12;margin:0;font-weight:500;font-size:clamp(40px,6.4vw,86px);line-height:1.02;letter-spacing:-.03em}
+.cover .intro{grid-column:7/12;margin-top:48px;font-size:19px}
+.cover .links{grid-column:7/12;margin-top:22px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px 28px}
+
+/* blocks */
+.block{border-top:1px solid var(--ink);padding:22px 0 64px}
+.label{grid-column:1/4;margin:0;font-size:15px;font-weight:600;padding-top:3px}
+.body{grid-column:4/11;min-width:0}
+.body.wide{grid-column:4/13}
+.big{font-size:clamp(22px,2.3vw,28px);line-height:1.38;letter-spacing:-.01em}
+.small{font-size:15px;color:var(--grey)}
+
+/* annotated table */
+.exhibit{overflow-x:auto}
+table{width:100%;min-width:760px;border-collapse:collapse;font-size:15px}
+td{white-space:nowrap}
+.caption{font-size:15px;color:var(--grey);margin-bottom:14px}
+th{font-weight:400;color:var(--grey);text-align:right;padding:0 0 10px 12px;vertical-align:bottom;line-height:1.25;font-size:13.5px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{text-align:right;padding:9px 0 9px 12px;border-top:1px solid var(--rule)}
+thead tr{border-bottom:1px solid var(--ink)}
+tbody tr:first-child td{border-top:0}
+tr.total td{border-top:1px solid var(--ink);font-weight:600}
+sup{color:var(--red);font-weight:600;font-size:11px;margin-left:2px}
+.notes{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:6px;font-size:15px;max-width:640px}
+.notes li{display:grid;grid-template-columns:18px 1fr}
+.notes b{color:var(--red);font-weight:600}
+
+.video{margin:28px 0 0;border:1px solid var(--rule)}
+figcaption{font-size:14px;color:var(--grey);margin-top:10px}
+
+/* contact */
+.contact .big a{text-decoration-thickness:2px}
+footer{border-top:1px solid var(--rule);padding:20px 0 40px;font-size:13.5px;color:var(--grey);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+footer span:last-child{display:flex;gap:20px}
+
+@media (max-width:860px){
+  .cover{padding:12vh 0 56px}
+  .cover h1,.cover .intro,.cover .links{grid-column:1/-1}
+  .label,.body,.body.wide{grid-column:1/-1}
+  .label{margin-bottom:14px}
+  .block{padding-bottom:48px}
 }
 </style>
 </head>
-
 <body>
+<div class="page">
 
-<header class="topnav">
-  <div class="nav-inner">
-
-    <a class="brand" href="#top">
-      <span class="brand-mark">
-        <span></span><span></span><span></span>
-      </span>
-      Class Allocation Tool
-    </a>
-
-    <nav class="navlinks" id="navlinks">
-      <a href="#problem" data-i18n="nav.problem">Problem</a>
-      <a href="#solution" data-i18n="nav.solution">Solution</a>
-      <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
-      <a href="#algorithm" data-i18n="nav.algorithm">Algorithm</a>
-      <a href="#skills" data-i18n="nav.skills">Skills</a>
-      <a href="#contact" data-i18n="nav.contact">Contact</a>
-    </nav>
-
-    <div class="nav-actions">
-
-      <div class="lang">
-        <button data-lang="en" class="active">EN</button>
-        <button data-lang="fr">FR</button>
-      </div>
-
-      <a class="github"
-         href="https://github.com/vinsl/class-allocation-tool"
-         target="_blank"
-         rel="noopener"
-         aria-label="GitHub">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.9.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.35-3.88-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.72-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.64 1.58.24 2.75.12 3.04.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.08.78 2.18 0 .3.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/>
-        </svg>
-      </a>
-
-      <button class="burger" id="burger" aria-label="Menu">
-        ☰
-      </button>
-
-    </div>
+<header class="top">
+  <a class="mark" href="#">Classeur</a>
+  <div class="lang" role="group" aria-label="Langue / Language">
+    <button type="button" data-set-lang="fr" aria-pressed="true">FR</button>
+    <span aria-hidden="true">/</span>
+    <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
   </div>
 </header>
 
+<main>
 
-<main id="top">
+<section class="cover grid">
+  <h1 data-i18n="h1">Les classes de l'an prochain, prêtes à être relues.</h1>
+  <p class="intro" data-i18n="intro">Classeur répartit les élèves d'une cohorte en classes équilibrées, à partir du fichier Excel que l'établissement utilise déjà. Les équipes relisent, ajustent et décident.</p>
+  <p class="links">
+    <a href="mailto:vincentselucas@gmail.com?subject=Classeur" data-i18n="l.demo">Demander une démonstration</a>
+    <a href="demo/sample-allocation.xlsx" download data-i18n="l.sample">Télécharger un exemple de résultat</a>
+  </p>
+</section>
 
-<!-- ======================================================
-     HERO
-====================================================== -->
-
-<section class="hero">
-  <div class="wrap hero-grid">
-
-    <div>
-      <p class="kicker" data-i18n="hero.kicker">
-        Software case study
-      </p>
-
-      <h1 data-i18n="hero.title">
-        From a chaotic cohort to <span>balanced classrooms.</span>
-      </h1>
-
-      <p class="hero-copy" data-i18n="hero.copy">
-        A multi-criteria allocation engine that turns an Excel cohort into a
-        reviewable class structure — balancing academic levels, behaviour,
-        gender, language support and relationships in one optimisation process.
-      </p>
-
-      <div class="ctas">
-        <a class="btn btn-primary"
-           href="#contact"
-           data-i18n="hero.cta1">
-          Discuss the project →
-        </a>
-
-        <a
-          class="btn btn-ghost"
-          href="https://github.com/vinsl/class-allocation-tool"
-          target="_blank"
-          rel="noopener">
-          View the GitHub repository
-        </a>
-
-        <a class="btn btn-secondary"
-           href="#algorithm"
-           data-i18n="hero.cta2">
-          See how it works
-        </a>
-      </div>
+<section class="block grid" aria-labelledby="t-result">
+  <h2 class="label" id="t-result" data-i18n="t.result">Un résultat</h2>
+  <div class="body wide">
+    <p class="caption" id="cap" data-i18n="cap">Cohorte de démonstration de 101 élèves, répartie en quatre classes. Extrait de la feuille de synthèse produite par Classeur.</p>
+    <div class="exhibit">
+      <table aria-describedby="cap">
+        <thead>
+          <tr>
+            <th data-i18n="th.class">Classe</th>
+            <th><span data-i18n="th.n">Élèves</span><sup>1</sup></th>
+            <th data-i18n="th.girls">Filles</th>
+            <th data-i18n="th.en">Anglais</th>
+            <th data-i18n="th.fr">Français</th>
+            <th data-i18n="th.ma">Maths</th>
+            <th><span data-i18n="th.beh">Comportement</span><sup>2</sup></th>
+            <th><span data-i18n="th.plans">Plans individuels</span><sup>3</sup></th>
+            <th><span data-i18n="th.apart">Élèves séparés</span><sup>4</sup></th>
+            <th><span data-i18n="th.prev">Même classe l'an passé</span><sup>5</sup></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>CE2 1 · EAL</td><td>26</td><td>50&nbsp;%</td><td>2,73</td><td>2,58</td><td>2,31</td><td>2,23</td><td>9</td><td>16 / 16</td><td>31&nbsp;%</td></tr>
+          <tr><td>CE2 2</td><td>25</td><td>56&nbsp;%</td><td>2,50</td><td>2,62</td><td>2,30</td><td>2,26</td><td>8</td><td>23 / 23</td><td>32&nbsp;%</td></tr>
+          <tr><td>CE2 3</td><td>25</td><td>56&nbsp;%</td><td>2,46</td><td>2,56</td><td>2,38</td><td>2,26</td><td>8</td><td>19 / 19</td><td>40&nbsp;%</td></tr>
+          <tr><td>CE2 4</td><td>25</td><td>52&nbsp;%</td><td>2,60</td><td>2,58</td><td>2,28</td><td>2,24</td><td>8</td><td>18 / 18</td><td>32&nbsp;%</td></tr>
+          <tr class="total"><td data-i18n="td.total">Cohorte</td><td>101</td><td>53&nbsp;%</td><td>2,57</td><td>2,58</td><td>2,32</td><td>2,25</td><td>33</td><td>76 / 76</td><td></td></tr>
+        </tbody>
+      </table>
     </div>
-
-
-    <div class="dashboard">
-
-      <div class="dash-top">
-        <div class="status">
-          <i></i>
-          <span data-i18n="dash.status">OPTIMISATION RUNNING</span>
-        </div>
-
-        <span class="dash-label">CLASS_ALLOCATOR / v1</span>
-      </div>
-
-      <div class="dash-main">
-
-        <div class="dash-score">
-          <div>
-            <div class="dash-label" data-i18n="dash.scoreLabel">
-              BEST COST
-            </div>
-            <div class="score-number" id="score">812.0</div>
-          </div>
-
-          <div class="score-meta">
-            <span data-i18n="dash.attempt">ATTEMPT</span><br>
-            <strong><span id="attempt">01</span> / 99</strong>
-          </div>
-        </div>
-
-        <div class="progress">
-          <span id="progress"></span>
-        </div>
-
-        <div class="dots" id="dots"></div>
-
-        <div class="dash-footer">
-
-          <div class="mini">
-            <strong>19</strong>
-            <span data-i18n="dash.m1">weighted criteria</span>
-          </div>
-
-          <div class="mini">
-            <strong>1–9</strong>
-            <span data-i18n="dash.m2">classes / cohort</span>
-          </div>
-
-          <div class="mini">
-            <strong>.xlsx</strong>
-            <span data-i18n="dash.m3">human-review output</span>
-          </div>
-
-        </div>
-
-      </div>
-    </div>
-
+    <ol class="notes">
+      <li><b>1</b><span data-i18n="n1">Effectifs à un élève près.</span></li>
+      <li><b>2</b><span data-i18n="n2">Moyennes sur 5, à moins de 0,2 point de la cohorte.</span></li>
+      <li><b>3</b><span data-i18n="n3">Huit ou neuf élèves suivis par classe, jamais un groupe concentré.</span></li>
+      <li><b>4</b><span data-i18n="n4">Les 76 paires à séparer sont toutes dans des classes différentes.</span></li>
+      <li><b>5</b><span data-i18n="n5">Part de la classe d'origine la plus représentée&nbsp;: aucune classe n'est la copie de l'an passé.</span></li>
+    </ol>
   </div>
 </section>
 
-
-<div class="content">
-<div class="wrap">
-
-
-<!-- ======================================================
-     PROBLEM
-====================================================== -->
-
-<section class="row" id="problem">
-
-  <div class="row-label">
-    <strong>01</strong>
-    <span data-i18n="label.problem">The problem</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="problem.title">
-      Class allocation is not a sorting problem.
-      It's a trade-off problem.
-    </h2>
-
-    <p class="lead" data-i18n="problem.copy">
-      A school has to balance academic levels, behaviour, gender,
-      language support, individual plans, friendships, incompatibilities
-      and continuity with previous classes — while still producing a result
-      leadership can inspect and adjust.
-    </p>
-
-    <div class="constraints">
-
-      <div class="constraint">
-        <span class="num">01</span>
-        <p data-i18n="problem.c1">Academic levels</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">02</span>
-        <p data-i18n="problem.c2">Behaviour</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">03</span>
-        <p data-i18n="problem.c3">Gender balance</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">04</span>
-        <p data-i18n="problem.c4">Learning plans</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">05</span>
-        <p data-i18n="problem.c5">Language support</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">06</span>
-        <p data-i18n="problem.c6">Friendships</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">07</span>
-        <p data-i18n="problem.c7">Incompatibilities</p>
-      </div>
-
-      <div class="constraint">
-        <span class="num">08</span>
-        <p data-i18n="problem.c8">Previous-class continuity</p>
-      </div>
-
-    </div>
-
+<section class="block grid" aria-labelledby="t-criteria">
+  <h2 class="label" id="t-criteria" data-i18n="t.criteria">Ce qui est pris en compte</h2>
+  <div class="body">
+    <p class="big" data-i18n="criteria">Les niveaux en français, en anglais et en mathématiques, le comportement, la mixité, les élèves à besoins particuliers et l'accompagnement AESH, les élèves allophones et les classes EAL ou de transition, les nouveaux arrivants, les demandes d'amitié, les élèves à séparer et le mélange des classes de l'année précédente.</p>
+    <p class="small" style="margin-top:18px" data-i18n="criteria2">Chaque critère a un poids que l'établissement règle lui-même. Un élève n'est jamais placé dans une classe exclue pour lui.</p>
   </div>
 </section>
 
-
-<!-- ======================================================
-     SOLUTION
-====================================================== -->
-
-<section class="row" id="solution">
-
-  <div class="row-label">
-    <strong>02</strong>
-    <span data-i18n="label.solution">The solution</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="solution.title">
-      One guided workflow. No macros. No manual scoring.
-    </h2>
-
-    <p class="lead" data-i18n="solution.copy">
-      Staff upload their existing Excel file, configure the cohort,
-      start the optimisation and receive a formatted workbook for
-      professional review.
-    </p>
-
-    <div class="workflow">
-
-      <div class="step">
-        <div class="step-dot">01</div>
-        <h3 data-i18n="step.1h">Import</h3>
-        <p data-i18n="step.1p">Existing Excel cohort.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-dot">02</div>
-        <h3 data-i18n="step.2h">Validate</h3>
-        <p data-i18n="step.2p">Population and input checks.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-dot">03</div>
-        <h3 data-i18n="step.3h">Configure</h3>
-        <p data-i18n="step.3p">Classes and priorities.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-dot">04</div>
-        <h3 data-i18n="step.4h">Optimise</h3>
-        <p data-i18n="step.4p">Background search.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-dot">05</div>
-        <h3 data-i18n="step.5h">Monitor</h3>
-        <p data-i18n="step.5p">Attempts and best score.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-dot">06</div>
-        <h3 data-i18n="step.6h">Export</h3>
-        <p data-i18n="step.6p">Review-ready workbook.</p>
-      </div>
-
-    </div>
-
-    <div style="margin-top:35px">
-      <img src="demo/flask_welcome.png"
-           alt="Class Allocation Tool interface"
-           loading="lazy"
-           style="border:1px solid var(--line);border-radius:10px">
-    </div>
-
+<section class="block grid" aria-labelledby="t-how">
+  <h2 class="label" id="t-how" data-i18n="t.how">Comment cela se passe</h2>
+  <div class="body">
+    <p data-i18n="how">On dépose le fichier de la cohorte, on indique le nombre de classes et leurs particularités, puis on lance la recherche. Quelques minutes plus tard, Classeur rend un classeur Excel&nbsp;: une feuille par classe, la synthèse ci-dessus, et la liste des demandes qu'il n'a pas pu satisfaire, pour que l'équipe tranche.</p>
+    <figure style="margin:0">
+      <video class="video" controls preload="none" playsinline poster="demo/walkthrough-poster.png" width="1000" height="826">
+        <source src="demo/walkthrough.mp4" type="video/mp4">
+      </video>
+      <figcaption data-i18n="video">L'application en service, sur une cohorte de démonstration. 50 secondes, interface en anglais.</figcaption>
+    </figure>
   </div>
 </section>
 
-
-<!-- ======================================================
-     ARCHITECTURE
-====================================================== -->
-
-<section class="row" id="architecture">
-
-  <div class="row-label">
-    <strong>03</strong>
-    <span data-i18n="label.architecture">Architecture</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="architecture.title">
-      Simple by design. Separated by responsibility.
-    </h2>
-
-    <p class="lead" data-i18n="architecture.copy">
-      The local Flask application separates presentation, extraction,
-      optimisation and output generation. The result is easy to operate
-      in a single-school environment and easy to evolve later.
-    </p>
-
-    <div class="architecture">
-
-      <div class="layer">
-        <span class="layer-name" data-i18n="arch.1">
-          Browser interface
-        </span>
-        <span class="layer-tech">HTML / JS</span>
-      </div>
-
-      <div class="layer-arrow">↓</div>
-
-      <div class="layer">
-        <span class="layer-name" data-i18n="arch.2">
-          Flask application
-        </span>
-        <span class="layer-tech">PYTHON</span>
-      </div>
-
-      <div class="layer-arrow">↓</div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
-
-        <div class="layer">
-          <span class="layer-name" data-i18n="arch.3">
-            Data extraction
-          </span>
-          <span class="layer-tech">PANDAS</span>
-        </div>
-
-        <div class="layer">
-          <span class="layer-name" data-i18n="arch.4">
-            Optimisation worker
-          </span>
-          <span class="layer-tech">THREAD</span>
-        </div>
-
-      </div>
-
-      <div class="layer-arrow">↓</div>
-
-      <div class="layer">
-        <span class="layer-name" data-i18n="arch.5">
-          Local state
-        </span>
-        <span class="layer-tech">JSON</span>
-      </div>
-
-      <div class="layer-arrow">↓</div>
-
-      <div class="layer">
-        <span class="layer-name" data-i18n="arch.6">
-          Reviewable Excel output
-        </span>
-        <span class="layer-tech">.XLSX</span>
-      </div>
-
-    </div>
-
+<section class="block grid" aria-labelledby="t-principles">
+  <h2 class="label" id="t-principles" data-i18n="t.principles">Ce qu'il ne fait pas</h2>
+  <div class="body">
+    <p data-i18n="principles1">Il ne décide pas. Il propose une répartition et montre comment elle a été obtenue, critère par critère.</p>
+    <p data-i18n="principles2">Il n'utilise pas d'intelligence artificielle générative&nbsp;: quand il s'agit d'enfants, une proposition doit pouvoir s'expliquer à un collègue comme à une famille.</p>
+    <p data-i18n="principles3">Il n'envoie rien hors de l'établissement. Classeur est installé sur votre serveur&nbsp;; il n'y a ni compte en ligne ni prestataire tiers.</p>
   </div>
 </section>
 
-
-<!-- ======================================================
-     ALGORITHM
-====================================================== -->
-
-<section class="row" id="algorithm">
-
-  <div class="row-label">
-    <strong>04</strong>
-    <span data-i18n="label.algorithm">Algorithm</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="algorithm.title">
-      19 criteria. One cost function. Many possible compromises.
-    </h2>
-
-    <p class="lead" data-i18n="algorithm.copy">
-      Candidate allocations are scored using a weighted cost function.
-      Lower is better. The engine combines a greedy initial construction
-      with local-search moves and swaps, then keeps the best result across
-      repeated attempts.
-    </p>
-
-    <div class="algorithm-layout">
-
-      <div>
-
-        <div class="algorithm-flow">
-
-          <span class="flow-node" data-i18n="algo.f1">
-            Difficulty order
-          </span>
-
-          <span class="flow-arrow">→</span>
-
-          <span class="flow-node" data-i18n="algo.f2">
-            Greedy build
-          </span>
-
-          <span class="flow-arrow">→</span>
-
-          <span class="flow-node" data-i18n="algo.f3">
-            Moves
-          </span>
-
-          <span class="flow-arrow">→</span>
-
-          <span class="flow-node" data-i18n="algo.f4">
-            Swaps
-          </span>
-
-          <span class="flow-arrow">→</span>
-
-          <span class="flow-node" data-i18n="algo.f5">
-            Best of N
-          </span>
-
-        </div>
-
-        <div class="tech-strip">
-          <span class="tech">GREEDY</span>
-          <span class="tech">LOCAL SEARCH</span>
-          <span class="tech">19 CRITERIA</span>
-          <span class="tech">WEIGHTED COST</span>
-          <span class="tech">INTEGRITY CHECKS</span>
-        </div>
-
-      </div>
-
-
-      <div>
-
-        <div class="criteria">
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Behaviour balance</div>
-              <div class="criterion-bar"><span style="width:20%"></span></div>
-            </div>
-            <div class="criterion-weight">2.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Learning plans</div>
-              <div class="criterion-bar"><span style="width:40%"></span></div>
-            </div>
-            <div class="criterion-weight">4.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">EAL distribution</div>
-              <div class="criterion-bar"><span style="width:20%"></span></div>
-            </div>
-            <div class="criterion-weight">2.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Friend requests</div>
-              <div class="criterion-bar"><span style="width:80%"></span></div>
-            </div>
-            <div class="criterion-weight">8.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Gender imbalance</div>
-              <div class="criterion-bar"><span style="width:80%"></span></div>
-            </div>
-            <div class="criterion-weight">8.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Incompatible pairs</div>
-              <div class="criterion-bar"><span style="width:100%"></span></div>
-            </div>
-            <div class="criterion-weight">12.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Forbidden class</div>
-              <div class="criterion-bar"><span style="width:100%"></span></div>
-            </div>
-            <div class="criterion-weight">15.0</div>
-          </div>
-
-          <div class="criterion">
-            <div>
-              <div class="criterion-name">Previous-class dominance</div>
-              <div class="criterion-bar"><span style="width:40%"></span></div>
-            </div>
-            <div class="criterion-weight">6.0</div>
-          </div>
-
-        </div>
-
-        <p class="algorithm-note" data-i18n="algorithm.note">
-          8 of 19 configurable criteria shown. Weights range from 0 to 20
-          and represent relative influence, not probabilities.
-        </p>
-
-      </div>
-
-    </div>
-
+<section class="block grid" aria-labelledby="t-school">
+  <h2 class="label" id="t-school" data-i18n="t.school">Au Lycée Condorcet de Sydney</h2>
+  <div class="body">
+    <p data-i18n="school1">Classeur a été conçu avec l'équipe de direction du lycée, qui accueille 1 300 élèves. Pour l'année 2026/27, elle s'en est servie pour répartir environ 500 élèves.</p>
+    <p data-i18n="school2">Sur l'ensemble des répartitions retenues, 98&nbsp;% des contraintes ont été respectées en moyenne. Le temps gagné est estimé à une cinquantaine d'heures de travail enseignant.</p>
   </div>
 </section>
 
-
-<!-- ======================================================
-     ENGINEERING
-====================================================== -->
-
-<section class="row" id="skills">
-
-  <div class="row-label">
-    <strong>05</strong>
-    <span data-i18n="label.skills">Engineering</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="skills.title">
-      More than an algorithm: a complete working product.
-    </h2>
-
-    <p class="lead" data-i18n="skills.copy">
-      The project was scoped, built, deployed and supported end-to-end
-      for a real school. The engineering challenge was as much about
-      reliability and usability as optimisation.
-    </p>
-
-    <div class="skills">
-
-      <article class="skill">
-        <span class="skill-index">01 / BACKEND</span>
-
-        <h3 data-i18n="skill.1h">
-          Data engineering
-        </h3>
-
-        <ul>
-          <li>Python + Flask</li>
-          <li>pandas + openpyxl</li>
-          <li data-i18n="skill.1i3">Strict input validation</li>
-          <li data-i18n="skill.1i4">Structured logging</li>
-          <li data-i18n="skill.1i5">JSON state management</li>
-        </ul>
-      </article>
-
-
-      <article class="skill">
-        <span class="skill-index">02 / SYSTEMS</span>
-
-        <h3 data-i18n="skill.2h">
-          Algorithms & systems
-        </h3>
-
-        <ul>
-          <li data-i18n="skill.2i1">Weighted cost-function design</li>
-          <li data-i18n="skill.2i2">Greedy + local search</li>
-          <li data-i18n="skill.2i3">Layered architecture</li>
-          <li data-i18n="skill.2i4">Integrity checks before export</li>
-          <li data-i18n="skill.2i5">Non-expert UX</li>
-        </ul>
-      </article>
-
-
-      <article class="skill">
-        <span class="skill-index">03 / DELIVERY</span>
-
-        <h3 data-i18n="skill.3h">
-          Ownership
-        </h3>
-
-        <ul>
-          <li data-i18n="skill.3i1">Requirements with school staff</li>
-          <li data-i18n="skill.3i2">Scope → build → delivery</li>
-          <li data-i18n="skill.3i3">Handover documentation</li>
-          <li data-i18n="skill.3i4">Packaging for non-technical users</li>
-          <li data-i18n="skill.3i5">Independent client delivery</li>
-        </ul>
-      </article>
-
-    </div>
-
+<section class="block grid" aria-labelledby="t-yours">
+  <h2 class="label" id="t-yours" data-i18n="t.yours">Pour votre établissement</h2>
+  <div class="body">
+    <p data-i18n="yours">Classeur s'adapte à votre fichier, à vos types de classes et à vos priorités. Je l'installe, je le configure avec vous et je vous accompagne pendant la première répartition.</p>
+    <p class="small" data-i18n="who">Vincent Lucas, ingénieur. J'ai développé Classeur pendant mon double diplôme, en travaillant au Lycée Condorcet de Sydney.</p>
   </div>
 </section>
 
-
-<!-- ======================================================
-     OUTCOME
-====================================================== -->
-
-<section class="row">
-
-  <div class="row-label">
-    <strong>06</strong>
-    <span data-i18n="label.next">What's next</span>
-  </div>
-
-  <div class="row-content">
-
-    <h2 data-i18n="cloud.title">
-      Built locally. Thinking increasingly in cloud systems.
-    </h2>
-
-    <p class="lead" data-i18n="cloud.copy">
-      The local filesystem architecture is intentional for a single-school
-      deployment. For a multi-school version, the natural next step would be
-      managed storage, a job queue, stronger isolation and containerised
-      deployment.
-    </p>
-
-    <div class="outcome">
-
-      <div class="outcome-card dark">
-
-        <h3 data-i18n="cloud.cardh">
-          The architectural direction
-        </h3>
-
-        <p data-i18n="cloud.cardp">
-          Database-backed state → job queue → isolated workers →
-          container deployment → centralised logs and backups.
-        </p>
-
-      </div>
-
-      <div class="outcome-card">
-
-        <div class="cert">
-
-          <span class="cert-dot"></span>
-
-          <div>
-            <strong>
-              AWS Certified Solutions Architect – Associate
-            </strong>
-
-            <span data-i18n="cloud.cert">
-              SAA-C03 · In preparation · October 2026
-            </span>
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
+<section class="block grid contact" aria-labelledby="t-contact">
+  <h2 class="label" id="t-contact" data-i18n="t.contact">Contact</h2>
+  <div class="body">
+    <p class="big"><a href="mailto:vincentselucas@gmail.com?subject=Classeur">vincentselucas@gmail.com</a></p>
   </div>
 </section>
-
-
-<!-- ======================================================
-     CONTACT
-====================================================== -->
-
-<section class="contact" id="contact">
-
-  <div class="wrap">
-
-    <div class="row-label" style="position:static;color:rgba(255,255,255,.5)">
-      <strong style="color:#fff">07</strong>
-      <span data-i18n="label.contact">Contact</span>
-    </div>
-
-    <h2 style="
-      margin:18px 0 12px;
-      max-width:700px;
-      font-family:var(--display);
-      font-size:clamp(32px,4vw,52px);
-      line-height:1;
-      letter-spacing:-.04em;
-    " data-i18n="contact.title">
-      Interested in the engineering behind it?
-    </h2>
-
-    <p style="
-      max-width:650px;
-      margin:0;
-      color:var(--dark-muted);
-      font-size:14px;
-    " data-i18n="contact.copy">
-      Whether you're looking at the product, the optimisation problem,
-      or the engineer who built it — let's talk.
-    </p>
-
-
-    <div class="contact-grid">
-
-      <div class="contact-card">
-
-        <h3 data-i18n="contact.schoolH">
-          Schools & education teams
-        </h3>
-
-        <p data-i18n="contact.schoolP">
-          Looking for a structured, transparent way to prepare class
-          allocations? The engine can be adapted to your own criteria,
-          Excel format and constraints.
-        </p>
-
-        <a class="btn btn-primary"
-           href="mailto:vincentselucas@gmail.com?subject=Class%20Allocation%20Tool">
-          <span data-i18n="contact.emailProject">
-            Discuss a project →
-          </span>
-        </a>
-
-      </div>
-
-
-      <div class="contact-card">
-
-        <h3 data-i18n="contact.hireH">
-          Hiring teams
-        </h3>
-
-        <p data-i18n="contact.hireP">
-          I'm currently targeting AWS DevOps Engineer opportunities in
-          Europe and building on this systems-oriented experience.
-        </p>
-
-        <a class="btn btn-secondary"
-           href="mailto:vincentselucas@gmail.com?subject=AWS%20DevOps%20Engineer">
-          <span data-i18n="contact.emailMe">Email me →</span>
-        </a>
-
-        <a class="btn btn-secondary"
-           style="margin-left:6px"
-           href="https://www.linkedin.com/in/vincent-lucas-483b29295/"
-           target="_blank"
-           rel="noopener">
-          LinkedIn
-        </a>
-
-      </div>
-
-    </div>
-
-  </div>
-
-</section>
-
-</div>
-</div>
 
 </main>
 
-
 <footer>
-
-  <div class="wrap footer-inner">
-
-    <span>© 2026 Vincent Lucas</span>
-
-    <div class="footer-links">
-      <a href="https://github.com/vinsl/class-allocation-tool"
-         target="_blank"
-         rel="noopener">
-        GitHub - Documentation & Demos
-      </a>
-
-      <a href="https://www.linkedin.com/in/vincent-lucas-483b29295/"
-         target="_blank"
-         rel="noopener">
-        LinkedIn
-      </a>
-
-      <a href="mailto:vincentselucas@gmail.com">
-        Email
-      </a>
-    </div>
-
-  </div>
-
-  <div class="wrap fineprint" data-i18n="footer">
-    Portfolio case study. Production source code and school data are proprietary
-    and are not included in the public repository.
-  </div>
-
+  <span data-i18n="foot">© 2026 Vincent Lucas. Exemples&nbsp;: données anonymisées ou fictives.</span>
+  <span><a href="https://www.linkedin.com/in/vincent-lucas-483b29295/">LinkedIn</a><a href="https://github.com/vinsl/class-allocation-tool" data-i18n="l.github">Dossier technique</a></span>
 </footer>
 
+</div>
 
 <script>
-(function(){
-
-"use strict";
-
-/* =========================================================
-   TRANSLATIONS
-========================================================= */
-
-const i18n = {
-
-en:{
-  "nav.problem":"Problem",
-  "nav.solution":"Solution",
-  "nav.architecture":"Architecture",
-  "nav.algorithm":"Algorithm",
-  "nav.skills":"Skills",
-  "nav.contact":"Contact",
-
-  "hero.kicker":"Software case study",
-  "hero.title":"From a chaotic cohort to <span>balanced classrooms.</span>",
-  "hero.copy":"A multi-criteria allocation engine that turns an Excel cohort into a reviewable class structure — balancing academic levels, behaviour, gender, language support and relationships in one optimisation process.",
-  "hero.cta1":"Discuss the project →",
-  "hero.cta2":"See how it works",
-
-  "dash.status":"OPTIMISATION RUNNING",
-  "dash.scoreLabel":"BEST COST",
-  "dash.attempt":"ATTEMPT",
-  "dash.m1":"weighted criteria",
-  "dash.m2":"classes / cohort",
-  "dash.m3":"human-review output",
-
-  "label.problem":"The problem",
-  "label.solution":"The solution",
-  "label.architecture":"Architecture",
-  "label.algorithm":"Algorithm",
-  "label.skills":"Engineering",
-  "label.next":"What's next",
-  "label.contact":"Contact",
-
-  "problem.title":"Class allocation is not a sorting problem. It's a trade-off problem.",
-  "problem.copy":"A school has to balance academic levels, behaviour, gender, language support, individual plans, friendships, incompatibilities and continuity with previous classes — while still producing a result leadership can inspect and adjust.",
-
-  "problem.c1":"Academic levels",
-  "problem.c2":"Behaviour",
-  "problem.c3":"Gender balance",
-  "problem.c4":"Learning plans",
-  "problem.c5":"Language support",
-  "problem.c6":"Friendships",
-  "problem.c7":"Incompatibilities",
-  "problem.c8":"Previous-class continuity",
-
-  "solution.title":"One guided workflow. No macros. No manual scoring.",
-  "solution.copy":"Staff upload their existing Excel file, configure the cohort, start the optimisation and receive a formatted workbook for professional review.",
-
-  "step.1h":"Import",
-  "step.1p":"Existing Excel cohort.",
-  "step.2h":"Validate",
-  "step.2p":"Population and input checks.",
-  "step.3h":"Configure",
-  "step.3p":"Classes and priorities.",
-  "step.4h":"Optimise",
-  "step.4p":"Background search.",
-  "step.5h":"Monitor",
-  "step.5p":"Attempts and best score.",
-  "step.6h":"Export",
-  "step.6p":"Review-ready workbook.",
-
-  "architecture.title":"Simple by design. Separated by responsibility.",
-  "architecture.copy":"The local Flask application separates presentation, extraction, optimisation and output generation. The result is easy to operate in a single-school environment and easy to evolve later.",
-
-  "arch.1":"Browser interface",
-  "arch.2":"Flask application",
-  "arch.3":"Data extraction",
-  "arch.4":"Optimisation worker",
-  "arch.5":"Local state",
-  "arch.6":"Reviewable Excel output",
-
-  "algorithm.title":"19 criteria. One cost function. Many possible compromises.",
-  "algorithm.copy":"Candidate allocations are scored using a weighted cost function. Lower is better. The engine combines a greedy initial construction with local-search moves and swaps, then keeps the best result across repeated attempts.",
-  "algo.f1":"Difficulty order",
-  "algo.f2":"Greedy build",
-  "algo.f3":"Moves",
-  "algo.f4":"Swaps",
-  "algo.f5":"Best of N",
-  "algorithm.note":"8 of 19 configurable criteria shown. Weights range from 0 to 20 and represent relative influence, not probabilities.",
-
-  "skills.title":"More than an algorithm: a complete working product.",
-  "skills.copy":"The project was scoped, built, deployed and supported end-to-end for a real school. The engineering challenge was as much about reliability and usability as optimisation.",
-
-  "skill.1h":"Data engineering",
-  "skill.1i3":"Strict input validation",
-  "skill.1i4":"Structured logging",
-  "skill.1i5":"JSON state management",
-
-  "skill.2h":"Algorithms & systems",
-  "skill.2i1":"Weighted cost-function design",
-  "skill.2i2":"Greedy + local search",
-  "skill.2i3":"Layered architecture",
-  "skill.2i4":"Integrity checks before export",
-  "skill.2i5":"Non-expert UX",
-
-  "skill.3h":"Ownership",
-  "skill.3i1":"Requirements with school staff",
-  "skill.3i2":"Scope → build → delivery",
-  "skill.3i3":"Handover documentation",
-  "skill.3i4":"Packaging for non-technical users",
-  "skill.3i5":"Independent client delivery",
-
-  "cloud.title":"Built locally. Thinking increasingly in cloud systems.",
-  "cloud.copy":"The local filesystem architecture is intentional for a single-school deployment. For a multi-school version, the natural next step would be managed storage, a job queue, stronger isolation and containerised deployment.",
-  "cloud.cardh":"The architectural direction",
-  "cloud.cardp":"Database-backed state → job queue → isolated workers → container deployment → centralised logs and backups.",
-  "cloud.cert":"SAA-C03 · In preparation · October 2026",
-
-  "contact.title":"Interested in the engineering behind it?",
-  "contact.copy":"Whether you're looking at the product, the optimisation problem, or the engineer who built it — let's talk.",
-  "contact.schoolH":"Schools & education teams",
-  "contact.schoolP":"Looking for a structured, transparent way to prepare class allocations? The engine can be adapted to your own criteria, Excel format and constraints.",
-  "contact.emailProject":"Discuss a project →",
-  "contact.hireH":"Hiring teams",
-  "contact.hireP":"I'm currently targeting AWS DevOps Engineer opportunities in Europe and building on this systems-oriented experience.",
-  "contact.emailMe":"Email me →",
-
-  "footer":"Portfolio case study. Production source code and school data are proprietary and are not included in the public repository."
-},
-
-fr:{
-  "nav.problem":"Problème",
-  "nav.solution":"Solution",
-  "nav.architecture":"Architecture",
-  "nav.algorithm":"Algorithme",
-  "nav.skills":"Ingénierie",
-  "nav.contact":"Contact",
-
-  "hero.kicker":"Étude de cas technique",
-  "hero.title":"D'une cohorte désordonnée à des <span>classes équilibrées.</span>",
-  "hero.copy":"Un moteur de répartition multicritère qui transforme une cohorte Excel en structure de classes exploitable — en équilibrant niveaux scolaires, comportement, mixité, soutien linguistique et relations dans un même processus d'optimisation.",
-  "hero.cta1":"Parlons du projet →",
-  "hero.cta2":"Voir le fonctionnement",
-
-  "dash.status":"OPTIMISATION EN COURS",
-  "dash.scoreLabel":"MEILLEUR COÛT",
-  "dash.attempt":"TENTATIVE",
-  "dash.m1":"critères pondérés",
-  "dash.m2":"classes / cohorte",
-  "dash.m3":"sortie à relire",
-
-  "label.problem":"Le problème",
-  "label.solution":"La solution",
-  "label.architecture":"Architecture",
-  "label.algorithm":"Algorithme",
-  "label.skills":"Ingénierie",
-  "label.next":"La suite",
-  "label.contact":"Contact",
-
-  "problem.title":"Répartir des élèves n'est pas un problème de tri. C'est un problème de compromis.",
-  "problem.copy":"Une école doit équilibrer niveaux scolaires, comportement, mixité, soutien linguistique, plans d'accompagnement, amitiés, incompatibilités et continuité avec les classes précédentes — tout en produisant un résultat que la direction peut examiner et ajuster.",
-
-  "problem.c1":"Niveaux scolaires",
-  "problem.c2":"Comportement",
-  "problem.c3":"Mixité",
-  "problem.c4":"Plans d'accompagnement",
-  "problem.c5":"Soutien linguistique",
-  "problem.c6":"Amitiés",
-  "problem.c7":"Incompatibilités",
-  "problem.c8":"Continuité précédente",
-
-  "solution.title":"Un parcours guidé. Sans macros. Sans notation manuelle.",
-  "solution.copy":"L'équipe importe son fichier Excel, configure la cohorte, lance l'optimisation et reçoit un classeur formaté pour relecture professionnelle.",
-
-  "step.1h":"Importer",
-  "step.1p":"Cohorte Excel existante.",
-  "step.2h":"Valider",
-  "step.2p":"Population et entrées.",
-  "step.3h":"Configurer",
-  "step.3p":"Classes et priorités.",
-  "step.4h":"Optimiser",
-  "step.4p":"Recherche en arrière-plan.",
-  "step.5h":"Suivre",
-  "step.5p":"Tentatives et meilleur score.",
-  "step.6h":"Exporter",
-  "step.6p":"Classeur prêt à relire.",
-
-  "architecture.title":"Simple par choix. Séparée par responsabilité.",
-  "architecture.copy":"L'application Flask locale sépare présentation, extraction, optimisation et génération de sortie. Le résultat est simple à exploiter dans une école et facile à faire évoluer.",
-
-  "arch.1":"Interface navigateur",
-  "arch.2":"Application Flask",
-  "arch.3":"Extraction des données",
-  "arch.4":"Worker d'optimisation",
-  "arch.5":"État local",
-  "arch.6":"Sortie Excel à relire",
-
-  "algorithm.title":"19 critères. Une fonction de coût. Plusieurs compromis possibles.",
-  "algorithm.copy":"Chaque répartition candidate est évaluée par une fonction de coût pondérée. Plus le coût est bas, mieux c'est. Le moteur combine construction gloutonne, recherche locale par déplacements et échanges, puis conserve le meilleur résultat sur plusieurs tentatives.",
-  "algo.f1":"Ordre de difficulté",
-  "algo.f2":"Construction gloutonne",
-  "algo.f3":"Déplacements",
-  "algo.f4":"Échanges",
-  "algo.f5":"Meilleur sur N",
-  "algorithm.note":"8 des 19 critères configurables sont affichés. Les poids vont de 0 à 20 et représentent une influence relative, pas des probabilités.",
-
-  "skills.title":"Plus qu'un algorithme : un produit fonctionnel complet.",
-  "skills.copy":"Le projet a été cadré, développé, déployé et maintenu de bout en bout pour une vraie école. Le défi était autant la fiabilité et l'utilisabilité que l'optimisation.",
-
-  "skill.1h":"Ingénierie des données",
-  "skill.1i3":"Validation stricte des entrées",
-  "skill.1i4":"Journalisation structurée",
-  "skill.1i5":"Gestion d'état JSON",
-
-  "skill.2h":"Algorithmes & systèmes",
-  "skill.2i1":"Fonction de coût pondérée",
-  "skill.2i2":"Glouton + recherche locale",
-  "skill.2i3":"Architecture en couches",
-  "skill.2i4":"Contrôles avant export",
-  "skill.2i5":"UX pour utilisateur non expert",
-
-  "skill.3h":"Responsabilité complète",
-  "skill.3i1":"Besoins recueillis auprès de l'école",
-  "skill.3i2":"Cadrage → développement → livraison",
-  "skill.3i3":"Documentation de transmission",
-  "skill.3i4":"Packaging pour utilisateurs non techniques",
-  "skill.3i5":"Livraison indépendante",
-
-  "cloud.title":"Conçu localement. Pensé de plus en plus pour le cloud.",
-  "cloud.copy":"L'architecture basée sur le système de fichiers est volontaire pour un déploiement mono-école. Une version multi-établissements évoluerait naturellement vers du stockage managé, une file de tâches, davantage d'isolation et un déploiement conteneurisé.",
-  "cloud.cardh":"Direction architecturale",
-  "cloud.cardp":"État en base → file de tâches → workers isolés → conteneurs → logs et sauvegardes centralisés.",
-  "cloud.cert":"SAA-C03 · En préparation · octobre 2026",
-
-  "contact.title":"Intéressé par l'ingénierie derrière le projet ?",
-  "contact.copy":"Que vous regardiez le produit, le problème d'optimisation ou l'ingénieur qui l'a construit — échangeons.",
-  "contact.schoolH":"Écoles & équipes pédagogiques",
-  "contact.schoolP":"Vous cherchez une façon structurée et transparente de préparer vos répartitions ? Le moteur peut être adapté à vos critères, votre format Excel et vos contraintes.",
-  "contact.emailProject":"Parler d'un projet →",
-  "contact.hireH":"Équipes de recrutement",
-  "contact.hireP":"Je cible actuellement des opportunités d'AWS DevOps Engineer en Europe et poursuis cette trajectoire orientée systèmes.",
-  "contact.emailMe":"M'écrire →",
-
-  "footer":"Étude de cas portfolio. Le code source de production et les données scolaires sont propriétaires et ne sont pas inclus dans le dépôt public."
-}
-
-};
-
-
-/* =========================================================
-   LANGUAGE
-========================================================= */
-
-function applyLang(lang){
-
-  document.documentElement.lang=lang;
-  document.documentElement.dataset.lang=lang;
-
-  document.querySelectorAll("[data-i18n]").forEach(el=>{
-    const key=el.dataset.i18n;
-    if(i18n[lang][key]!==undefined){
-      el.innerHTML=i18n[lang][key];
-    }
-  });
-
-  document.querySelectorAll(".lang button").forEach(btn=>{
-    btn.classList.toggle("active",btn.dataset.lang===lang);
-  });
-
-  try{
-    localStorage.setItem("cat_lang",lang);
-  }catch(e){}
-
-}
-
-let language="en";
-
-try{
-  const saved=localStorage.getItem("cat_lang");
-  if(saved==="fr" || saved==="en") language=saved;
-  else if((navigator.language||"").toLowerCase().startsWith("fr")) language="fr";
-}catch(e){}
-
-applyLang(language);
-
-document.querySelectorAll(".lang button").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    applyLang(btn.dataset.lang);
-  });
-});
-
-
-/* =========================================================
-   MOBILE NAV
-========================================================= */
-
-const burger=document.getElementById("burger");
-const nav=document.getElementById("navlinks");
-
-burger.addEventListener("click",()=>{
-  nav.classList.toggle("open");
-});
-
-nav.querySelectorAll("a").forEach(link=>{
-  link.addEventListener("click",()=>{
-    nav.classList.remove("open");
-  });
-});
-
-
-/* =========================================================
-   ACTIVE NAVIGATION
-========================================================= */
-
-const sections=[...document.querySelectorAll("section[id]")];
-const links=[...document.querySelectorAll(".navlinks a")];
-
-const observer=new IntersectionObserver(entries=>{
-
-  entries.forEach(entry=>{
-
-    if(entry.isIntersecting){
-
-      links.forEach(link=>{
-        link.classList.toggle(
-          "active",
-          link.getAttribute("href")==="#"+entry.target.id
-        );
-      });
-
-    }
-
-  });
-
-},{
-  rootMargin:"-35% 0px -55% 0px"
-});
-
-sections.forEach(section=>observer.observe(section));
-
-
-/* =========================================================
-   HERO ALLOCATION VISUALISATION
-========================================================= */
-
-const dotContainer=document.getElementById("dots");
-const scoreEl=document.getElementById("score");
-const attemptEl=document.getElementById("attempt");
-const progressEl=document.getElementById("progress");
-
-const colors=["g","b","y"];
-const dots=[];
-
-for(let i=0;i<42;i++){
-
-  const dot=document.createElement("span");
-
-  dot.className="dot "+colors[i%3];
-
-  dotContainer.appendChild(dot);
-
-  dots.push({
-    el:dot,
-    group:i%3
-  });
-
-}
-
-function randomise(){
-
-  const grouped=Math.random()>.28;
-
-  dots.forEach(dot=>{
-
-    let x;
-    let y;
-
-    if(grouped){
-
-      const centers=[
-        [24,28],
-        [76,28],
-        [50,75]
-      ];
-
-      const center=centers[dot.group];
-
-      x=center[0]+(Math.random()-.5)*24;
-      y=center[1]+(Math.random()-.5)*28;
-
-    }else{
-
-      x=8+Math.random()*84;
-      y=8+Math.random()*84;
-
-    }
-
-    dot.el.style.left=x+"%";
-    dot.el.style.top=y+"%";
-
-  });
-
-}
-
-let attempt=1;
-let score=812;
-
-function updateDashboard(){
-
-  attempt+=Math.floor(Math.random()*4)+1;
-
-  if(attempt>99){
-    attempt=1;
-    score=812;
-  }else{
-    score=Math.max(
-      70,
-      score-(20+Math.random()*80)
-    );
+(() => {
+  "use strict";
+
+  const EN = {
+    "h1": "Next year's classes, ready for review.",
+    "intro": "Classeur places the students of a year group into balanced classes, starting from the Excel file the school already uses. Staff review, adjust and decide.",
+    "l.demo": "Ask for a demonstration",
+    "l.sample": "Download a sample result",
+    "t.result": "A result",
+    "cap": "Demonstration cohort of 101 students, placed into four classes. Extract from the summary sheet Classeur produces.",
+    "th.class": "Class", "th.n": "Students", "th.girls": "Girls", "th.en": "English", "th.fr": "French",
+    "th.ma": "Maths", "th.beh": "Behaviour", "th.plans": "Individual plans", "th.apart": "Kept apart",
+    "th.prev": "Same class last year", "td.total": "Cohort",
+    "n1": "Class sizes within one student.",
+    "n2": "Averages out of 5, within 0.2 of the cohort.",
+    "n3": "Eight or nine supported students per class, never one concentrated group.",
+    "n4": "All 76 pairs to separate are in different classes.",
+    "n5": "Share of the largest former class: no class is a copy of last year's.",
+    "t.criteria": "What it takes into account",
+    "criteria": "Levels in French, English and maths, behaviour, gender balance, students with additional needs and teaching-assistant support, English language learners and EAL or transition classes, new arrivals, friendship requests, students to keep apart, and the mix of last year's classes.",
+    "criteria2": "The school sets the weight of each criterion. A student is never placed in a class ruled out for them.",
+    "t.how": "How it works",
+    "how": "Upload the cohort file, set the number of classes and what is special about each, then start the search. A few minutes later Classeur returns an Excel workbook: one sheet per class, the summary above, and the list of requests it could not meet, so staff can make the call.",
+    "video": "The application in use, on a demonstration cohort. 50 seconds.",
+    "t.principles": "What it does not do",
+    "principles1": "It does not decide. It proposes an allocation and shows how it got there, criterion by criterion.",
+    "principles2": "It does not use generative AI: when the subject is children, a proposal has to be explainable to a colleague and to a family.",
+    "principles3": "It sends nothing outside the school. Classeur is installed on your own server; there is no online account and no third party.",
+    "t.school": "At Lycée Condorcet Sydney",
+    "school1": "Classeur was designed with the leadership team of the school, which has 1,300 students. For the 2026/27 year, they used it to place about 500 students.",
+    "school2": "Across all the allocations they kept, 98% of constraints were met on average. The time saved is estimated at around fifty hours of teacher work.",
+    "t.yours": "For your school",
+    "yours": "Classeur adapts to your file, your class types and your priorities. I install it, configure it with you and support you through the first allocation.",
+    "who": "Vincent Lucas, engineer. I built Classeur during my double degree, while working at Lycée Condorcet Sydney.",
+    "t.contact": "Contact",
+    "foot": "© 2026 Vincent Lucas. Examples use anonymised or synthetic data.",
+    "l.github": "Technical case study",
+    "_title": "Classeur · Placing students into classes",
+  };
+
+  // French is the page as written; keep a copy so the switch can go back.
+  const FR = { _title: document.title };
+  const nodes = document.querySelectorAll("[data-i18n]");
+  nodes.forEach(el => { FR[el.dataset.i18n] = el.innerHTML; });
+
+  // Numbers in the table follow the language too.
+  const cells = [...document.querySelectorAll("tbody td")].filter(td => /\d/.test(td.textContent));
+  cells.forEach(td => { td.dataset.fr = td.textContent; });
+  const toEn = s => s.replace(/(\d),(\d)/g, "$1.$2").replace(/\u00a0%/g, "%");
+
+  function apply(lang) {
+    const dict = lang === "en" ? EN : FR;
+    nodes.forEach(el => { if (dict[el.dataset.i18n] !== undefined) el.innerHTML = dict[el.dataset.i18n]; });
+    cells.forEach(td => { td.textContent = lang === "en" ? toEn(td.dataset.fr) : td.dataset.fr; });
+    document.title = dict._title;
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)));
+    try { localStorage.setItem("classeur-lang", lang); } catch (_) {}
   }
 
-  attemptEl.textContent=String(attempt).padStart(2,"0");
-  scoreEl.textContent=score.toFixed(1);
-
-  progressEl.style.width=(attempt/99*100)+"%";
-
-  randomise();
-
-}
-
-randomise();
-
-setInterval(updateDashboard,2500);
-
-
-/* =========================================================
-   REDUCED MOTION
-========================================================= */
-
-if(
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
-){
-  clearInterval(updateDashboard);
-  progressEl.style.width="42%";
-}
-
-
-/* =========================================================
-   SUBTLE POINTER INTERACTION
-========================================================= */
-
-const dashboard=document.querySelector(".dashboard");
-
-dashboard.addEventListener("pointermove",e=>{
-
-  const rect=dashboard.getBoundingClientRect();
-
-  const x=(e.clientX-rect.left)/rect.width-.5;
-  const y=(e.clientY-rect.top)/rect.height-.5;
-
-  dashboard.style.transform=
-    `perspective(900px) rotateY(${x*2}deg) rotateX(${-y*2}deg)`;
-
-});
-
-dashboard.addEventListener("pointerleave",()=>{
-  dashboard.style.transform="";
-});
-
-
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => apply(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("classeur-lang"); } catch (_) {}
+  const wanted = new URLSearchParams(location.search).get("lang") || saved;
+  if (wanted === "en") apply("en");
 })();
 </script>
-
 </body>
 </html>
-

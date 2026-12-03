@@ -1,8 +1,10 @@
-# Class Allocation Tool – Technical Overview
+# Classeur – Technical Overview
+
+> Production engine. The source is private; a simplified, runnable re-implementation lives in [`engine-demo/`](../engine-demo/).
 
 ## 1. Purpose
 
-The Class Allocation Tool is a decision-support application for assigning students to classes within a primary-school cohort.
+Classeur is a decision-support application for assigning students to classes within a primary-school cohort.
 
 It transforms an Excel cohort extract into a proposed class allocation while considering academic, behavioural, organisational and relational criteria. The generated workbook is intended for professional review by school leadership before final publication.
 
@@ -159,9 +161,9 @@ A class is represented by:
 
 The implemented Class Types are:
 
-- Type A.
-- Type B.
-- Type C.
+- `MAINSTREAM`.
+- `EAL` (English as an Additional Language).
+- `T` (Transition).
 
 ### 4.4. Allocation Layer
 
@@ -273,9 +275,9 @@ The allocation rules are:
 
 | Student Class Type | Allowed destination |
 |---|---|
-| Type A | Any class type |
-| Type B | Type B classes only |
-| Type C | Type C classes when at least one exists; otherwise Type B classes |
+| `MAINSTREAM` | Any Class Type |
+| `EAL` | `EAL` classes only |
+| `TRANSITION` | `T` classes when at least one exists; otherwise `EAL` classes |
 
 A student can also be associated with English Plans. These plans are handled as a preference in the cost function, while Class Type compatibility is enforced during initial placement and validated during processing.
 

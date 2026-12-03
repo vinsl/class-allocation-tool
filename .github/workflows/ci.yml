@@ -1,0 +1,28 @@
+name: engine-demo
+
+on:
+  push:
+    paths: ["engine-demo/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["engine-demo/**", ".github/workflows/ci.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: engine-demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+      - name: End-to-end demo
+        run: python -m classeur demo --students 60 --classes 3 --attempts 3 -o /tmp/allocation.xlsx
